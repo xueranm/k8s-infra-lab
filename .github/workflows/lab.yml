@@ -1,0 +1,39 @@
+name: Kubernetes practice
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test HTTP handlers and rendering
+        run: |
+          python3 -B -m unittest -v
+          bash -n lab.sh
+          bash -n drills.sh
+          kind version
+          kubectl version --client
+      - name: Validate CloudFormation offline
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          "$RUNNER_TEMP/lint/bin/pip" install --quiet 'cfn-lint>=1,<2'
+          "$RUNNER_TEMP/lint/bin/cfn-lint" --non-zero-exit-code error -t infra.yaml
+      - name: Start local cluster and test Service
+        run: bash lab.sh up
+      - name: Exercise two failed rollouts and recover
+        run: bash drills.sh
+      - name: Collect events on failure
+        if: failure()
+        run: bash lab.sh status
+      - name: Remove local cluster
+        if: always()
+        run: |
+          if test -s .kind-lab.kubeconfig; then bash lab.sh down; fi

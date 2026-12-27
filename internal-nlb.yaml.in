@@ -1,0 +1,25 @@
+# Optional EKS Auto Mode only. Render with edge.py before applying.
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-edge
+  namespace: infra-lab
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-protocol: HTTP
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-path: /ready
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-port: traffic-port
+    service.beta.kubernetes.io/aws-load-balancer-ssl-cert: "CERT_ARN"
+    service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: eks.amazonaws.com/nlb
+  loadBalancerSourceRanges:
+    - "CLIENT_CIDR"
+  selector:
+    app: log-api
+  ports:
+    - name: tls
+      port: 443
+      targetPort: http
