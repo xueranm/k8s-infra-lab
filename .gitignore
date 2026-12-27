@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.kubeconfig
+.env*
+.DS_Store
+rendered-*
+*.pem
+*.key
+*.tfstate*
